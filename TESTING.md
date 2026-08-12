@@ -1,56 +1,45 @@
 # Testing and verification
 
+## Automated boundaries
+
+Tests use temporary repositories, fake `runner.Runner` implementations, and temporary `git`, `gh`, or `codex` executables. They must never call the real Codex service, push a real branch, create a real PR, change a user's plugin marketplace, or use a hosted dependency.
+
 ## Focused checks
 
-Run tests for the package being changed:
-
 ```sh
-go test ./internal/inspect
-go test ./internal/harness
-go test ./internal/pipeline
+go test ./internal/config ./internal/inspect ./internal/harness
+go test ./internal/state ./internal/pipeline ./internal/cli
 go test ./internal/plugin
 ```
 
-Automated tests must not call the real Codex service or modify real user plugin configuration.
-Use `runner.Runner` fakes and temporary directories.
+Coverage should exercise:
 
-## Full local gate
+- setup detection, dynamic interviews, restricted specs, merges, atomic writes, scoped commits, unrelated dirt, and optional Git initialization;
+- strict planning JSON, artifact headings, size caps, unknown dependencies, cycles, ownership overlap, wave computation, artifact commits, and pre-claim replanning;
+- SQLite single-claim behavior, leases, heartbeats, worker ownership, idempotency, atomic transitions, and ordered cursors;
+- dirty-worktree exclusion, pinned bases, concurrent run/ticket worktrees, scoped commits, deterministic integration, conflict recovery, and cleanup;
+- authoritative gate exits, two-attempt repair limits, repair commits, phase stopping, and PR gating;
+- fake GitHub auth, remote reachability, scoped integration push, draft PR body evidence, and failure recovery;
+- plugin manifest validity, pinned checksum bootstrap, setup routing, artifact links, coding confirmation, event cursors, and milestone summaries.
+
+## Full gate
 
 ```sh
 make verify
 ```
 
-The full gate performs:
+This checks formatting, vet, unit and race tests, build, plugin assets, bootstrap shell syntax, and a disposable-repository CLI smoke test.
 
-1. `gofmt` drift detection;
-2. `go vet ./...`;
-3. `go test ./...`;
-4. `go test -race ./...`;
-5. `go build ./cmd/harness`;
-6. Codex plugin manifest validation;
-7. shared skill validation;
-8. Claude plugin manifest validation when `claude` is installed;
-9. CLI initialization, inspection, and dry-run smoke tests in a temporary fixture.
+## Manual end-to-end
 
-## Manual smoke test
+Use an authenticated Codex and GitHub CLI only in a disposable remote-backed repository:
 
-Use a disposable repository and authenticated Codex installation:
+1. install the development plugin;
+2. complete the setup interview and inspect its scoped commit;
+3. create a small epic and wait for `awaiting_coding`;
+4. inspect all four artifacts and approve coding;
+5. observe ticket/wave/gate events and the draft PR;
+6. verify the original worktree remained unchanged except setup;
+7. run explicit cleanup.
 
-```sh
-fixture="$(mktemp -d)"
-git -C "$fixture" init
-printf 'module example.test/training\n\ngo 1.25\n' > "$fixture/go.mod"
-go run ./cmd/harness -C "$fixture" init
-go run ./cmd/harness -C "$fixture" inspect
-go run ./cmd/harness -C "$fixture" upgrade --dry-run
-go run ./cmd/harness -C "$fixture" run --dry-run "Add a hello package"
-```
-
-A live end-to-end pipeline is intentionally manual because it consumes model capacity and can
-write repository files.
-
-## CI
-
-GitHub Actions runs `make ci`, which omits client-specific validators that are unavailable on the
-runner but includes formatting, vet, tests, race tests, build, static JSON/YAML checks, and the CLI
-smoke test.
+Live end-to-end execution is intentionally manual because it consumes model capacity and pushes a test branch.

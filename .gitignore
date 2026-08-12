@@ -1,5 +1,9 @@
 /harness
 /dist/
 /.harness/runs/
+/.harness/worktrees/
+/.harness/state.db
+/.harness/state.db-shm
+/.harness/state.db-wal
 *.log
 .DS_Store

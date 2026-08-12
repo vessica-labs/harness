@@ -1,42 +1,28 @@
 package plugin
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
+	"io/fs"
 	"strings"
 	"testing"
 )
 
-func TestInstallCodexAndClaudeBundlesShareKnowledgeBase(t *testing.T) {
-	home := t.TempDir()
-	codex, err := installCodex(home)
+func TestBundleContainsSharedV2SkillAndPinnedBootstrap(t *testing.T) {
+	root, err := fs.Sub(bundle, "assets/vessica-harness")
 	if err != nil {
 		t.Fatal(err)
 	}
-	claude, err := installClaude(home)
-	if err != nil {
-		t.Fatal(err)
+	checks := map[string]string{
+		"skills/engineering-harness/SKILL.md":                     "awaiting_coding",
+		"skills/engineering-harness/references/knowledge-base.md": "SQLite",
+		"skills/engineering-harness/scripts/ensure-harness":       `HARNESS_VERSION="0.2.0"`,
 	}
-	for _, result := range []Result{codex, claude} {
-		knowledge := filepath.Join(result.Path, "skills", "engineering-harness", "references", "knowledge-base.md")
-		body, err := os.ReadFile(knowledge)
+	for path, expected := range checks {
+		body, err := fs.ReadFile(root, path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(string(body), "Vessica Harness knowledge base") {
-			t.Fatalf("knowledge base missing from %s", result.Client)
+		if !strings.Contains(string(body), expected) {
+			t.Fatalf("%s does not contain %q", path, expected)
 		}
-	}
-	body, err := os.ReadFile(codex.Marketplace)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var marketplace map[string]any
-	if err := json.Unmarshal(body, &marketplace); err != nil {
-		t.Fatal(err)
-	}
-	if marketplace["name"] != "personal" {
-		t.Fatalf("marketplace=%v", marketplace)
 	}
 }

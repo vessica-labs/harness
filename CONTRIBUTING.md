@@ -8,7 +8,8 @@ Open an issue for a large new capability or an architectural change. Small bug f
 documentation improvements, new detectors, and tests can go directly to a pull request.
 
 Keep the core local, legible, and provider-neutral. Hosted orchestration, Railway integration,
-ticket systems, databases, and remote harness packs are out of scope.
+external ticket systems, remote databases, and remote harness packs are out of scope. Local SQLite
+and Git worktrees are intentional v2 coordination primitives.
 
 ## Development workflow
 

@@ -49,6 +49,22 @@ def main() -> None:
         fail(f"{skill} has invalid frontmatter")
     if not (PLUGIN / "skills" / "engineering-harness" / "references" / "knowledge-base.md").is_file():
         fail("shared knowledge base is missing")
+    bootstrap = PLUGIN / "skills" / "engineering-harness" / "scripts" / "ensure-harness"
+    if not bootstrap.is_file() or not (bootstrap.stat().st_mode & 0o111):
+        fail("pinned ensure-harness bootstrap is missing or not executable")
+    bootstrap_body = bootstrap.read_text()
+    expected_pin = f'HARNESS_VERSION="{codex["version"].split("+")[0]}"'
+    if expected_pin not in bootstrap_body:
+        fail("bootstrap version must match the Codex plugin version")
+    powershell_bootstrap = PLUGIN / "skills" / "engineering-harness" / "scripts" / "ensure-harness.ps1"
+    if not powershell_bootstrap.is_file():
+        fail("pinned Windows ensure-harness bootstrap is missing")
+    if f'$HarnessVersion = "{codex["version"].split("+")[0]}"' not in powershell_bootstrap.read_text():
+        fail("Windows bootstrap version must match the Codex plugin version")
+    marketplace = json.loads((ROOT / ".codex-plugin" / "marketplace.json").read_text())
+    entries = [entry for entry in marketplace.get("plugins", []) if entry.get("name") == "vessica-harness"]
+    if len(entries) != 1:
+        fail("development marketplace must contain exactly one vessica-harness entry")
     print("plugin manifests and shared skill are valid")
 
 

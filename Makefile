@@ -1,4 +1,4 @@
-VERSION ?= 0.1.0
+VERSION ?= 0.2.0
 LDFLAGS := -X github.com/vessica-labs/harness/internal/version.Version=$(VERSION)
 
 .PHONY: build install fmt-check test test-race vet plugin-check smoke verify ci clean
@@ -30,10 +30,11 @@ smoke: build
 	@tmp="$$(mktemp -d)"; \
 		trap 'rm -rf "$$tmp"' EXIT; \
 		printf 'module example.test/training\n\ngo 1.25\n' > "$$tmp/go.mod"; \
-		./harness -C "$$tmp" init >/dev/null; \
-		./harness -C "$$tmp" inspect --json >/dev/null; \
-		./harness -C "$$tmp" upgrade --dry-run --json >/dev/null; \
-		./harness -C "$$tmp" run --dry-run --json "smoke test" >/dev/null
+		./harness -C "$$tmp" setup context --json >/dev/null; \
+		./harness version --json >/dev/null; \
+		./harness run --help >/dev/null; \
+		! ./harness init >/dev/null 2>&1; \
+		! ./harness plugin install codex >/dev/null 2>&1
 
 verify: fmt-check vet test test-race build plugin-check smoke
 

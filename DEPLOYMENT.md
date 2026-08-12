@@ -1,30 +1,21 @@
-# Deployment and releases
+# Distribution and releases
+
+Harness v2 has no deployment phase and deploys no service, daemon, hosted control plane, or database. Target-repository deployment remains a separately approved, repository-owned workflow outside Harness.
 
 ## CLI release
 
-Vessica Harness is distributed as a Go module and release binary. A release should:
+A tagged release must:
 
 1. pass `make verify`;
-2. update the version and changelog;
-3. tag an immutable semantic version;
-4. build `harness` for supported operating systems and architectures with
-   `-ldflags "-X github.com/vessica-labs/harness/internal/version.Version=<version>"`;
-5. publish checksums and source provenance;
-6. smoke-test `harness version`, `harness init`, and plugin rendering from the artifact.
+2. build `harness` for supported macOS, Linux, and Windows amd64/arm64 targets with the semantic version injected;
+3. package Unix binaries as `harness_<version>_<os>_<arch>.tar.gz` and Windows binaries as `.zip`;
+4. publish one `checksums.txt` containing SHA-256 hashes for every archive;
+5. attach archives and checksums to the immutable GitHub release;
+6. keep the plugin's pinned `ensure-harness` version synchronized with its manifest release;
+7. smoke-test version, setup context/apply, SQLite creation, and fake-runner lifecycle behavior from artifacts.
 
-The repository does not deploy a service, daemon, control plane, or database.
+The bootstrap fails closed on unsupported platforms, missing checksum entries, download errors, or digest mismatches.
 
-## Target-repository deploy phase
+## Plugin release
 
-The pipeline includes an optional `deploy` phase so training can cover the complete engineering
-loop. It has no built-in provider. Initialization leaves the phase skipped unless it finds a
-repository-owned `scripts/deploy-local.sh`, `scripts/deploy.sh`, or `make deploy-local` target.
-
-Before enabling it:
-
-- make the target explicit and reviewable;
-- prefer local preview, packaging, or a disposable training environment;
-- document prerequisites, side effects, rollback, and verification here or in the target repo;
-- never place credentials in `.harness/config.yaml` or `.agents/deploy.md`.
-
-Railway deployment is intentionally outside the project scope.
+Validate the skills-only Codex manifest and shared skill, then publish it to the public Codex plugin directory. The README must continue to lead with `/plugins` installation. The repository Git marketplace remains a development route. Claude packaging may be retained only while it does not fork the operational skill or constrain the Codex-first architecture.

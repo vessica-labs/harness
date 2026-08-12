@@ -1,26 +1,26 @@
-version: 1
+version: 2
 runner:
-    command: codex
-pipeline:
-    - name: plan
-      agent: .agents/plan.md
-      sandbox: read-only
-    - name: code
-      agent: .agents/code.md
-      sandbox: workspace-write
-    - name: lint
-      agent: .agents/lint.md
-      sandbox: workspace-write
-      command: go vet ./...
-    - name: build
-      agent: .agents/build.md
-      sandbox: workspace-write
-      command: go build ./...
-    - name: validate
-      agent: .agents/validate.md
-      sandbox: workspace-write
-      command: go test ./...
-    - name: deploy
-      agent: .agents/deploy.md
-      sandbox: workspace-write
-      skip: true
+  command: codex
+execution:
+  concurrency: 3
+  worktree_root: .harness/worktrees
+  claim_lease: 10m
+  heartbeat_interval: 1m
+  gate_repair_attempts: 2
+artifacts:
+  directory: docs/epics
+agents:
+  plan: .agents/plan.md
+  code: .agents/code.md
+  conflict: .agents/conflict.md
+  lint: .agents/lint.md
+  build: .agents/build.md
+  validate: .agents/validate.md
+  pr: .agents/pr.md
+commands:
+  lint: go vet ./...
+  build: go build ./...
+  validate: go test ./...
+git:
+  remote: origin
+  pr_mode: draft

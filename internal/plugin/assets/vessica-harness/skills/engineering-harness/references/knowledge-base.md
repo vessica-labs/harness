@@ -1,153 +1,49 @@
-# Vessica Harness knowledge base
+# Vessica Harness v2 knowledge base
 
-## What it is
+## Product boundary
 
-Vessica Harness is a self-contained, open-source Go CLI for teaching and applying harness
-engineering. The CLI is the engine. Codex and Claude Code plugins are thin operator layers that
-call the CLI; they do not reimplement orchestration.
+Vessica Harness is a plugin-first, local engineering orchestrator. Codex supplies the conversational interview, planning handoff, coding confirmation, and progress commentary. The Go CLI owns deterministic validation and mutation, a local SQLite database, event cursors, process ownership, ticket leases, isolated Git worktrees, gate execution, commits, integration, and GitHub PR creation.
 
-The engine runs locally and invokes the installed `codex` CLI for agent phases. It has no hosted
-control plane, database, Railway integration, ticket system, or hidden harness source. Canonical
-agents ship in this repository and are copied into `.agents/` during setup.
+There is no hosted control plane, Railway integration, remote database, remote ticket provider, or deployment phase. Claude packaging may use the shared skill but full conversational parity is not promised.
 
-## Prerequisites
+## Installation
 
-- A supported Go toolchain to build or install `harness`.
-- Codex CLI installed and authenticated for inspection upgrades and pipeline runs.
-- A Git repository is recommended but not required.
-- Claude Code is required only to activate the Claude plugin wrapper.
+The supported user path starts in Codex: open `/plugins`, find **Vessica Harness**, and install it. For development, install from the repository's Git marketplace instructions. Users do not need Go or a preinstalled Harness CLI: the plugin's pinned shell or PowerShell `ensure-harness` script downloads the matching release archive and verifies its published SHA-256 checksum.
 
-Check the tools with:
+Codex and `gh` must be installed and authenticated before coding. Epic creation also requires a Git repository with at least one commit and a current branch configured with an upstream on the configured GitHub remote.
 
-```sh
-harness version
-codex --version
-claude --version # Claude wrapper only
-```
+## Setup contract
 
-## Repository setup
+`harness setup context --json` returns detected stacks/manifests, existing approved-path content, likely commands, the restricted path allowlist, and the canonical interview contract. Setup generates or merges:
 
-Preview, initialize, and inspect:
+- `AGENTS.md`, `ARCHITECTURE.md`, `DESIGN.md`, `TESTING.md`, `SECURITY.md`, `DEPLOYMENT.md`;
+- `.harness/config.yaml` version 2 and `.harness/.gitignore` for local state, logs, and worktrees;
+- `.agents/README.md`, `plan.md`, `code.md`, `conflict.md`, `lint.md`, `build.md`, `validate.md`, and `pr.md`.
 
-```sh
-harness init --dry-run
-harness init
-harness inspect
-```
-
-`harness init` creates `.harness/config.yaml` and missing files under `.agents/`. It does not
-overwrite existing agent definitions or root documentation. Use `harness init --force-agents`
-only to intentionally restore the canonical agents.
-
-The initializer detects Go, Rust, Python, and Node.js manifests. Mixed repositories receive
-combined commands rather than silently choosing the first stack. Review all detected commands
-before the first real run.
+The complete dry-run diff is the approval and write boundary. Application is atomic and creates a commit containing only approved paths; unrelated dirty and staged files remain untouched. A missing Git repository requires explicit `initialize_git` approval.
 
 ## Configuration
 
-`.harness/config.yaml` contains the runner and ordered pipeline. Every phase has:
+Version 2 has fixed lifecycle semantics. `runner` configures Codex. `execution` controls concurrency, worktree root, claim lease, heartbeat, and gate repair count. `artifacts.directory` defaults to tracked `docs/epics`. `agents` maps the seven operational roles. `commands` contains exact lint/build/validation commands. `git` specifies remote `origin` and draft PR mode. Version 1 is rejected with a setup/migration error.
 
-- `name`: stable phase identifier;
-- `agent`: repository-relative Markdown agent definition;
-- `sandbox`: Codex sandbox mode;
-- `command`: exact deterministic command the agent must run, when applicable;
-- `skip`: whether the phase is intentionally disabled.
+## Planning
 
-The default phases are `plan`, `code`, `lint`, `build`, `validate`, and `deploy`. Plan uses a
-read-only sandbox. Mutating phases use workspace write access. Deploy is present but skipped until
-the repository owner configures a local deployment command and sets `skip: false`.
+Planning is one structured Codex call that returns complexity, rationale, final PRD/ADR/Validation Plan Markdown, and complete ticket contracts. The engine validates headings, complexity caps, dependency keys, cycles, owned paths, split justifications, and parallel ownership overlap, then computes topological waves. It commits `PRD.md`, `ADR.md`, `VALIDATION_PLAN.md`, and `TICKETS.md` under `docs/epics/<epic-id>/` in the integration worktree and stops at `awaiting_coding`.
 
-Set `runner.model` only when the project needs a pinned model; otherwise Codex uses the user's
-configured default. `runner.reasoning_effort` is also optional.
+Replanning is allowed only before any ticket claim and replaces the graph and artifacts transactionally.
 
-## Engineering guidance inspection and upgrade
+## Execution and evidence
 
-`harness inspect` is deterministic and read-only. It reports stack manifests, suggested commands,
-required agent files, and the state of `AGENTS.md`, `ARCHITECTURE.md`, `DESIGN.md`, `TESTING.md`,
-and `DEPLOYMENT.md`.
+Every epic is pinned to committed HEAD and the current upstream branch. User-worktree dirt is reported and excluded. Each run retains an integration branch/worktree; each active ticket gets a separate branch/worktree. SQLite compare-and-swap ownership prevents duplicate active workers, while leases and heartbeats permit recovery.
 
-`harness upgrade` uses Codex in the current directory to inspect the real code and improve only
-those five root documents. Always preview first:
+Coders use red-green-refactor TDD, stay inside owned paths, run focused checks, commit locally, leave a clean tree, and never push. The engine validates ancestry, scope, commit presence, and cleanliness before stable-key cherry-pick integration. A conflict agent may edit only unresolved files and stages the resolution.
 
-```sh
-harness upgrade --dry-run
-harness upgrade --yes
-git diff -- AGENTS.md ARCHITECTURE.md DESIGN.md TESTING.md DEPLOYMENT.md
-```
+After all waves, the engine runs exact lint, build, and validation commands sequentially. Exit status is authoritative. Each failed gate receives at most two scoped, committed repair attempts and a complete rerun. Later gates and PR creation do not run after failure.
 
-The upgrade prompt requires exact, evidenced stack, design, test, and deployment guidance and
-forbids changes to code, manifests, `.agents/`, and `.harness/`.
+Only after all gates pass does the PR agent prepare title/body; the engine pushes the integration branch and creates a draft GitHub PR against the epic's pinned upstream branch.
 
-## Running the pipeline
+SQLite is authoritative for epics, runs, phases, artifacts and hashes, ticket graph, waves, claims, leases, worker ownership, events, and idempotency. Tracked Markdown is authoritative artifact content. Ordered events are mirrored to ignored `.harness/runs/<run-id>/events.jsonl`; agent outputs and logs live beside it.
 
-Preview the selected phases, then run:
+## Recovery commands
 
-```sh
-harness run --dry-run "Add request validation to the API"
-harness run "Add request validation to the API"
-```
-
-For long goals, use `harness run --file goal.md`. To run only part of the ordered pipeline:
-
-```sh
-harness run --from lint "Verify and repair the current implementation"
-harness run --from lint --through validate "Verify the current implementation"
-```
-
-Each phase starts a separate non-interactive Codex invocation with its checked-in agent definition.
-The code agent receives the plan. Later phases receive the goal, plan, current repository, and exact
-configured command. The Go engine independently reruns lint, build, and validation gates. Deploy
-uses an agent preflight and one engine-owned command execution. A failed phase stops the pipeline.
-
-## Run evidence
-
-Every real run is stored under `.harness/runs/<run-id>/`:
-
-- `run.json`: authoritative status and phase records;
-- `<phase>.md`: final agent message;
-- `<phase>.log`: complete local Codex CLI output.
-
-Read state with `harness run list` and `harness run status <run-id>`. Run records may contain
-repository details, so teams should choose deliberately whether to commit or share them. The
-default `.gitignore` excludes them.
-
-## Plugin wrappers
-
-`harness plugin install codex` copies the plugin into the personal plugin location and updates the
-personal marketplace. It prints the exact Codex activation command when activation is needed.
-
-`harness plugin install claude` renders a local Claude marketplace and prints the exact
-marketplace-add and plugin-install commands. Both clients receive this same skill and knowledge base.
-
-## Common problems
-
-### `harness is not initialized`
-
-Run `harness init --dry-run`, review the files, then run `harness init`.
-
-### `find Codex CLI: executable file not found`
-
-Install and authenticate the Codex CLI and ensure `codex` is on `PATH`. If an organization uses a
-wrapper command, set `runner.command` to that executable name.
-
-### A detected command is wrong
-
-Detection supplies initial defaults, not immutable truth. Edit `.harness/config.yaml` to use the
-repository's authoritative package manager and scripts, then capture the convention in `TESTING.md`
-or `DEPLOYMENT.md`.
-
-### A phase failed despite a positive-looking agent summary
-
-Trust `run.json`. The process exit status and persisted phase state are authoritative. Read the
-phase log and rerun from the failed phase after repairing the cause.
-
-### Deploy is skipped
-
-That is the safe default. Add an explicit repository-owned local command under the deploy phase
-and set `skip: false`. Vessica Harness intentionally provides no Railway deployment option.
-
-### Reinitialization would overwrite team-customized agents
-
-Ordinary `harness init` preserves them. Do not use `--force-agents`. Recover canonical content from
-this repository and merge changes manually when upstream improvements and local customizations both
-matter.
+Use `run status`, `run list`, and `run artifacts` for persisted truth. Use `run watch --after-seq` for resumable bounded monitoring. A failed run is resumed explicitly from its failed phase. `run cleanup` removes retained worktrees only after worker ownership is clear. Never repair SQLite or JSONL by hand.

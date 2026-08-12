@@ -1,7 +1,7 @@
 {
   "name": "vessica-harness",
-  "version": "0.1.0",
-  "description": "Operate the Vessica Harness Go CLI from Claude Code.",
+  "version": "0.2.0",
+  "description": "Operate the Codex-first Vessica Harness v2 through its shared local CLI skill.",
   "author": {
     "name": "Vessica Labs"
   },

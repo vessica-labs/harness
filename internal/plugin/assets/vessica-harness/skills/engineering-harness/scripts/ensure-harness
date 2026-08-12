@@ -1,0 +1,53 @@
+#!/bin/sh
+set -eu
+
+HARNESS_VERSION="0.2.0"
+RELEASE_ROOT="https://github.com/vessica-labs/harness/releases/download/v${HARNESS_VERSION}"
+INSTALL_ROOT="${XDG_DATA_HOME:-${HOME}/.local/share}/vessica-harness/${HARNESS_VERSION}"
+HARNESS_BIN="${INSTALL_ROOT}/harness"
+
+if [ -x "${HARNESS_BIN}" ]; then
+  printf '%s\n' "${HARNESS_BIN}"
+  exit 0
+fi
+
+case "$(uname -s)" in
+  Darwin) harness_os="darwin" ;;
+  Linux) harness_os="linux" ;;
+  *) printf '%s\n' "unsupported operating system: $(uname -s)" >&2; exit 1 ;;
+esac
+
+case "$(uname -m)" in
+  x86_64|amd64) harness_arch="amd64" ;;
+  arm64|aarch64) harness_arch="arm64" ;;
+  *) printf '%s\n' "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+
+archive="harness_${HARNESS_VERSION}_${harness_os}_${harness_arch}.tar.gz"
+temporary="$(mktemp -d)"
+trap 'rm -rf "${temporary}"' EXIT HUP INT TERM
+
+curl --fail --location --silent --show-error "${RELEASE_ROOT}/${archive}" --output "${temporary}/${archive}"
+curl --fail --location --silent --show-error "${RELEASE_ROOT}/checksums.txt" --output "${temporary}/checksums.txt"
+
+expected="$(awk -v name="${archive}" '$2 == name {print $1}' "${temporary}/checksums.txt")"
+if [ -z "${expected}" ]; then
+  printf '%s\n' "release checksum does not contain ${archive}" >&2
+  exit 1
+fi
+
+if command -v sha256sum >/dev/null 2>&1; then
+  actual="$(sha256sum "${temporary}/${archive}" | awk '{print $1}')"
+else
+  actual="$(shasum -a 256 "${temporary}/${archive}" | awk '{print $1}')"
+fi
+
+if [ "${actual}" != "${expected}" ]; then
+  printf '%s\n' "checksum verification failed for ${archive}" >&2
+  exit 1
+fi
+
+mkdir -p "${INSTALL_ROOT}"
+tar -xzf "${temporary}/${archive}" -C "${temporary}"
+install -m 0755 "${temporary}/harness" "${HARNESS_BIN}"
+printf '%s\n' "${HARNESS_BIN}"

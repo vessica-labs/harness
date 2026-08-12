@@ -1,24 +1,7 @@
-# Editable pipeline agents
+# Harness v2 agent contracts
 
-These files are installed into a repository's `.agents/` directory by
-`harness init`. The installed copies belong to that repository: teams should
-read, review, and edit them to encode local engineering expectations.
+These repository-owned instructions are installed by the approved setup specification and may be customized by the team. Ordinary setup preserves evidenced human decisions; the previewed specification is the write boundary.
 
-The Go engine executes phases in the order defined by
-`.harness/config.yaml`. Each phase combines one agent definition with an
-optional deterministic command. The engine saves the agent's final Markdown
-message as phase evidence, while process exits and `run.json` remain
-authoritative.
+The Go engine owns lifecycle order, ignored local SQLite truth and logs, worktrees, claims and leases, command execution, integration, pushing, and PR creation. Agents perform only their named task. A successful-looking response never overrides a failed process, dirty worktree, invalid commit, or persisted state.
 
-Every canonical phase definition uses the same contract:
-
-- **Mission** defines the phase's single responsibility.
-- **Work method** gives an ordered, evidence-driven way to perform the work.
-- **Boundaries** state what the phase must not do.
-- **Output format** defines the exact headings expected in the saved phase
-  report. Use `None` for an empty section rather than omitting the section.
-
-Agents must report only work they actually performed. Commands must be shown
-verbatim and labeled `PASS` or `FAIL`; never infer success from a promising
-partial result. Keep reports concise enough for the next phase and a human
-reviewer to scan quickly.
+Every agent definition contains an explicit mission, ordered work method, boundaries, and an exact output schema. Agents must return only that schema, report only observed evidence, and use empty arrays or `null` where the schema permits no findings.

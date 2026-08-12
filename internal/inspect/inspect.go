@@ -5,12 +5,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 )
 
-var documentationFiles = []string{"AGENTS.md", "ARCHITECTURE.md", "DESIGN.md", "TESTING.md", "DEPLOYMENT.md"}
+var documentationFiles = []string{"AGENTS.md", "ARCHITECTURE.md", "DESIGN.md", "TESTING.md", "SECURITY.md", "DEPLOYMENT.md"}
 
 type FileStatus struct {
 	Path   string `json:"path"`
@@ -97,7 +96,6 @@ func detectStacks(root string, report *Report) {
 	for key, parts := range commands {
 		report.Commands[key] = strings.Join(parts, " && ")
 	}
-	report.Commands["deploy"] = detectDeploy(root)
 	sort.Strings(report.Manifests)
 }
 
@@ -123,20 +121,6 @@ func nodeHasScript(path, name string) bool {
 	return json.Unmarshal(body, &manifest) == nil && manifest.Scripts[name] != nil
 }
 
-func detectDeploy(root string) string {
-	for _, candidate := range []string{"scripts/deploy-local.sh", "scripts/deploy.sh"} {
-		if fileExists(filepath.Join(root, candidate)) {
-			return "bash " + candidate
-		}
-	}
-	if body, err := os.ReadFile(filepath.Join(root, "Makefile")); err == nil {
-		if regexp.MustCompile(`(?m)^deploy-local\s*:`).Match(body) {
-			return "make deploy-local"
-		}
-	}
-	return ""
-}
-
 func detectDocs(root string, report *Report) {
 	for _, name := range documentationFiles {
 		status := FileStatus{Path: name}
@@ -156,9 +140,9 @@ func detectDocs(root string, report *Report) {
 func detectHarness(root string, report *Report) {
 	configPath := filepath.Join(root, ".harness", "config.yaml")
 	if !fileExists(configPath) {
-		report.Findings = append(report.Findings, ".harness/config.yaml is missing; run `harness init`.")
+		report.Findings = append(report.Findings, ".harness/config.yaml is missing; install the Codex plugin and ask it to set up this repository.")
 	}
-	for _, name := range []string{"plan", "code", "lint", "build", "validate", "deploy", "harness-upgrade"} {
+	for _, name := range []string{"plan", "code", "conflict", "lint", "build", "validate", "pr"} {
 		if !fileExists(filepath.Join(root, ".agents", name+".md")) {
 			report.Findings = append(report.Findings, ".agents/"+name+".md is missing.")
 		}

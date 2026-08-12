@@ -1,0 +1,20 @@
+{
+  "name": "vessica-harness-dev",
+  "interface": {
+    "displayName": "Vessica Harness Development"
+  },
+  "plugins": [
+    {
+      "name": "vessica-harness",
+      "source": {
+        "source": "local",
+        "path": "./internal/plugin/assets/vessica-harness"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

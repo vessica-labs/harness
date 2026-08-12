@@ -1,45 +1,37 @@
 # Design principles
 
-## Legibility before feature count
+## Plugin-first, CLI-authoritative
 
-The primary audience is learning harness engineering. A participant should be able to answer four
-questions by reading a few files: what runs, in what order, under which instructions, and where the
-evidence is stored. Features that obscure those answers do not belong in the core.
+Users begin in Codex, not at a Go installation prompt. The plugin provides conversation and the CLI provides typed, recoverable execution. The two share one operational contract rather than parallel implementations.
 
-## The CLI is the engine
+## Interview before generation
 
-Codex and Claude Code are operator surfaces. They invoke typed CLI commands and use JSON for
-machine consumption. Phase selection, confirmation requirements, execution, and state remain in
-Go so behavior is consistent across clients.
+Setup first describes repository evidence, then asks only for missing or preference-driven decisions. Empty repositories accept incomplete knowledge through explicit `TBD`. Existing human guidance is evidence to merge, never disposable boilerplate.
 
-## Repository-owned policy
+## Approved diff as write boundary
 
-Agent definitions are copied into `.agents/` because teams need to see and change them. Setup
-preserves edits by default. `.harness/config.yaml` names every phase, sandbox, and deterministic
-command. There is no remote harness source or automatic background synchronization.
+Setup may write only a fixed allowlist and only after the complete diff is approved. The resulting scoped commit excludes unrelated dirty or staged work. All later writing occurs in isolated worktrees.
 
-## Deterministic checks with agent repair
+## Planning artifacts are executable contracts
 
-Lint, build, validation, and deployment commands are explicit. Dedicated agents run those commands
-and can make bounded repairs, giving the training both deterministic gates and useful model
-behavior. The command's exit status, not the narrative response, determines success.
+PRD, ADR, Validation Plan, and Ticket Plan have fixed formats. Tickets include stable keys, acceptance criteria, size, owned paths, focused checks, split rationale, and dependencies. The model proposes dependencies; deterministic code validates the graph and computes waves.
 
-## Preview before broad writes
+## Parallelism through isolation
 
-Inspection is read-only. Initialization and documentation upgrades offer dry runs. Documentation
-upgrade requires `--yes`. Plugin installation only prepares client state and returns the explicit
-activation command. Pipeline users can preview phase selection with `--dry-run`.
+Concurrency is bounded by the current wave and configured worker count. Every ticket has a branch, worktree, claim, lease, and ownership boundary. Integration happens in stable order so outcomes and recovery remain legible.
 
-## Local by design
+## TDD and scoped commits
 
-This project does not inherit the Vessica hosted control plane. There is no Railway provider,
-remote worker, database, knowledge service, ticket graph, PR automation, or credential manager.
-The optional deploy phase runs one repository-owned local command in the CLI process.
+The coder's unit of work is one ticket. Red-green-refactor is the default behavior, focused checks are explicit, and a clean local commit is required. Commits are engine-verified and never pushed by ticket agents.
 
-## Stable extension points
+## Process truth over model narrative
 
-- Add or reorder phases in `.harness/config.yaml`.
-- Point phases to new `.agents/*.md` files.
-- Implement another model runner behind `runner.Runner` without changing pipeline state.
-- Add stack detectors without embedding stack behavior into the CLI surface.
-- Add plugin clients by reusing the same operational skill rather than cloning orchestration.
+Agent output is useful evidence, not authority. SQLite transitions, Git state, commit ancestry and scope, and direct command exit status decide lifecycle outcomes. Gate repair is useful but bounded.
+
+## Explicit irreversible boundaries
+
+Planning stops for coding approval. Only the engine pushes, and only after lint, build, and validation pass. Integration worktrees remain recoverable until explicit cleanup. Deployment is outside this lifecycle.
+
+## Local infrastructure only
+
+SQLite and Git are sufficient coordination infrastructure. No hosted control plane, Railway service, remote database, remote ticketing system, or deployment provider belongs in this project.

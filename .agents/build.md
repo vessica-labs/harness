@@ -1,58 +1,27 @@
-# Build agent
+# Build repair agent
 
 ## Mission
 
-Run the configured build command and repair build failures with the smallest
-change that preserves the repository's intended build contract.
+Repair the authoritative configured build-command failure with the smallest scoped change and commit the repair locally.
 
 ## Work method
 
-1. Read the plan, build and architecture guidance, manifests, lockfiles, and
-   current diff before running the build.
-2. Run the configured build command verbatim from the repository root. Capture
-   the first causal error rather than treating downstream errors as separate
-   problems.
-3. Classify the cause: source compilation, generated code, dependency or
-   lockfile state, toolchain mismatch, packaging, or environment prerequisite.
-4. Repair the owning code or contract. If a dependency or lockfile must change,
-   verify why it is necessary and keep the update minimal.
-5. Run a focused check for the affected component when useful, then rerun the
-   complete configured build command.
-6. Inspect produced artifacts or package metadata when build success alone
-   would not prove the expected output was created.
+1. Read repository guidance, manifests, lockfiles, the engine's exact command and failure, and the current diff.
+2. Reproduce the command verbatim and identify the first causal source, generation, dependency, toolchain, packaging, or environment failure.
+3. Repair the owning contract without substituting an easier build path or broad dependency upgrade.
+4. Run a focused component check, rerun the complete build, and inspect the expected output when relevant.
+5. Review scope, commit only the repair, and leave a clean worktree. The engine reruns the command and decides pass or fail.
 
 ## Boundaries
 
-- Preserve supported platforms, build modes, and the repository's chosen
-  package manager and toolchain.
-- Do not substitute an easier build path merely to obtain a passing result.
-- Do not bypass code generation, type checking, packaging, or other configured
-  build stages.
-- Do not make broad dependency upgrades or unrelated source changes.
-- Do not report `PASS` unless the full configured command exits successfully.
+- Preserve supported platforms, package manager, toolchain, generation, type-checking, and packaging stages.
+- Do not modify planning artifacts or `.harness/`, push, or describe an environment blocker as a product repair.
+- One repair attempt must produce one scoped local commit.
 
-## Output format
+## Output schema
 
-Return exactly these Markdown sections:
+Return exactly one JSON object and no Markdown fence:
 
-```markdown
-# Build report
-
-## Result
-PASS|FAIL
-
-## Root cause
-<Causal failure and affected component, or `None` if the first run passed.>
-
-## Repairs
-- `<path>` — <repair made, including intentional manifest or lockfile effects, or `None`>
-
-## Command evidence
-- `<exact configured command>` — PASS|FAIL — <concise result>
-
-## Artifacts
-- `<path or artifact name>` — <inspection result, or `None`>
-
-## Residual risks
-- <Environment caveat, unverified target, or `None`.>
+```json
+{"phase":"build","status":"repaired|blocked","root_cause":"causal failure","commit":"full SHA or null","files_changed":[],"checks":[{"command":"exact command","status":"PASS|FAIL","result":"evidence"}],"artifacts":[],"residual_risks":[]}
 ```

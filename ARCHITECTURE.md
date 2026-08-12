@@ -1,88 +1,77 @@
 # Architecture
 
-Vessica Harness is a local modular Go CLI. It separates deterministic orchestration from editable
-repository policy and from model execution.
+Vessica Harness v2 separates conversational Codex operation from deterministic local execution.
 
 ## Package boundaries
 
 - `cmd/harness` is the composition root.
-- `internal/cli` parses commands, flags, confirmation boundaries, and output format.
-- `internal/inspect` performs deterministic repository discovery.
-- `internal/config` owns `.harness/config.yaml` and its validation contract.
-- `internal/harness` installs canonical agents and composes the documentation-upgrade request.
-- `internal/pipeline` owns phase selection, ordering, state transitions, prompts, and evidence paths.
-- `internal/runner` is the subprocess boundary for non-interactive Codex execution.
-- `internal/plugin` embeds and installs the shared skill for Codex and Claude Code.
-- `internal/version` exposes the release version injected at build time.
+- `internal/cli` owns typed commands, flags, confirmation boundaries, JSON/JSONL output, and detached worker launch.
+- `internal/inspect` detects repository stacks, manifests, guidance, and likely commands.
+- `internal/config` validates the fixed version-2 configuration contract.
+- `internal/harness` owns restricted setup specifications, canonical agent embedding, atomic application, and scoped setup commits.
+- `internal/state` owns SQLite schema, transactions, claims, leases, phase state, events, and idempotency.
+- `internal/pipeline` owns planning validation, waves, worktrees, agent prompts, integration, gates, and PR orchestration.
+- `internal/repo` is the Git and process command boundary.
+- `internal/runner` is the non-interactive Codex boundary.
+- `internal/plugin` packages the shared Codex-first skill and retained Claude manifest.
 
-Transport code in `internal/cli` may depend on these packages. Inner packages must not import the
-CLI. The runner knows nothing about pipeline semantics, and the pipeline knows nothing about
-plugin installation.
+Inner packages never import `internal/cli`. `cmd/harness` remains wiring only.
 
 ## Repository contract
 
-An initialized target repository contains two user-visible control surfaces:
+Setup is the sole intentional direct write to the user's worktree. Its approved specification may contain only six root documents, `.harness/config.yaml`, and canonical `.agents/` files. Application uses atomic file replacement and one path-scoped Git commit. Ordinary setup never silently overwrites unapproved content.
+
+After setup, repository-owned control surfaces are:
 
 ```text
-.agents/*.md           phase instructions, owned and editable by the repository
-.harness/config.yaml   runner, phase order, sandbox, commands, skip behavior
+.agents/*.md              explicit role contracts
+.harness/config.yaml      v2 execution settings and exact gates
+docs/epics/<epic-id>/     tracked authoritative planning artifacts
 ```
 
-The CLI ships canonical agent definitions through Go embedding. `harness init` copies only
-missing definitions unless the caller explicitly uses `--force-agents`. This makes the installed
-files durable team policy instead of an opaque runtime asset.
-
-## Execution flow
+## Lifecycle
 
 ```mermaid
-flowchart LR
-    U["User or plugin"] --> C["Go CLI"]
-    C --> I["Inspect repository"]
-    C --> P["Pipeline engine"]
-    P --> A["Read .agents phase"]
-    P --> X["Invoke codex exec"]
-    X --> R["Repository files and commands"]
-    X --> E["Phase output and log"]
-    P --> S["Atomic run.json state"]
+flowchart TD
+    P["Codex plugin"] --> S["Interviewed setup and approved diff"]
+    P --> E["Epic pinned to HEAD and upstream"]
+    E --> W["Integration branch and worktree"]
+    W --> L["One structured planning call"]
+    L --> A["Commit PRD, ADR, Validation Plan, Ticket Plan"]
+    A --> C{"User approves coding?"}
+    C -->|Yes| T["SQLite ticket waves and leases"]
+    T --> X["Parallel ticket worktrees and TDD commits"]
+    X --> I["Stable-key cherry-pick integration"]
+    I --> G["Lint then build then validate"]
+    G --> R["Push integration branch and draft PR"]
 ```
 
-For every selected phase, the engine persists `running`, invokes Codex with the configured
-sandbox, captures the last message and full process log, and then persists `completed` or
-`failed`. A failure stops later phases. A skipped phase is represented explicitly.
+The engine verifies coder commit ancestry, clean worktrees, and owned paths. It retains ticket commit legibility through cherry-pick. A conflict agent edits only unresolved files, stages them, and leaves cherry-pick continuation to the engine.
 
-Plan is read-only. The planning response is injected into subsequent phase prompts. Lint, build,
-and validation commands are displayed verbatim to the phase agent so it can diagnose and repair
-failures; the Go engine then reruns each command and treats that process exit as authoritative.
-The deploy agent performs a preflight and emits an explicit readiness marker, after which the
-engine executes the deploy command exactly once.
+## State and concurrency
 
-## Persisted state
+`.harness/state.db` stores epics, runs, phases, artifact metadata and hashes, tickets, dependencies, computed waves, claims, leases, worker ownership, events, and idempotency records. Transitions and claims use SQLite transactions or compare-and-swap updates. A detached process must claim run ownership and heartbeat; ticket workers separately renew ten-minute leases.
 
-`.harness/runs/<run-id>/run.json` is authoritative. Writes use a temporary file and atomic rename.
-Each phase also stores `<phase>.md` and `<phase>.log`. No database or daemon is involved.
+Markdown files, not database copies, are authoritative artifact content. Events are ordered in SQLite and mirrored to `.harness/runs/<run-id>/events.jsonl` for inspection. Logs and last agent messages are evidence, but cannot override state or exit codes.
 
-The engine does not currently resume an existing run ID. A targeted retry starts a new run with
-`--from` and can stop with `--through`; the prior run remains immutable evidence.
+## Worktree topology
 
-## Plugin architecture
+An epic pins committed `HEAD`, the current branch, and its configured upstream. Uncommitted primary-worktree changes are reported and excluded.
 
-The canonical plugin bundle lives at `internal/plugin/assets/vessica-harness`. It contains both
-client manifests plus one `engineering-harness` skill and knowledge base. The installer:
+```text
+.harness/worktrees/<run-id>/
+  integration/          retained through PR review or recovery
+  tickets/<ticket-key>/ removed after successful integration
+```
 
-- copies the Codex form to the personal plugin directory and updates the personal marketplace;
-- copies the Claude form to a self-contained local marketplace;
-- adds a build-metadata cachebuster to the installed manifest;
-- returns, but does not silently execute, the client activation command.
+Multiple runs and ticket workers can operate concurrently without writing the user's worktree. Before coding, the engine verifies `gh` authentication and that the pinned base is reachable from the configured remote upstream.
 
-Plugins drive the CLI. They never call Codex phases directly or maintain parallel run state.
+## Gates and GitHub
 
-## Trust boundaries
+Lint, build, and validation run sequentially as direct configured commands. A failure invokes the matching repair agent for at most two scoped committed repairs, rerunning the full command after each. The process exit is authoritative; later phases stop on failure.
 
-The host process can read and write the target repository. Codex phase permissions are narrowed
-with its supported sandbox modes. Repository instructions and source are untrusted input to the
-model and subprocess. Configured commands are also repository-controlled and must be reviewed
-before a real run.
+After all gates pass, the read-only PR agent returns structured title/body content. The engine alone pushes the integration branch and invokes `gh pr create --draft` against the pinned upstream branch. Ticket and repair agents never push.
 
-The engine does not forward secrets deliberately, but the Codex process inherits the environment
-according to Codex's own configuration. Operators remain responsible for local credential and
-repository policy.
+## Plugin boundary
+
+The plugin contributes skills only. Its pinned bootstrap supplies and verifies the matching CLI release. Codex performs interviews, approval handoffs, links, and resumable event monitoring but does not duplicate state or orchestration. Claude may consume the shared skill where compatible; Codex is the supported primary experience.

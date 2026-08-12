@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -13,12 +14,17 @@ import (
 const (
 	DirName    = ".harness"
 	ConfigFile = "config.yaml"
+	Version    = 2
 )
 
 type Config struct {
-	Version  int          `yaml:"version" json:"version"`
-	Runner   RunnerConfig `yaml:"runner" json:"runner"`
-	Pipeline []Phase      `yaml:"pipeline" json:"pipeline"`
+	Version   int               `yaml:"version" json:"version"`
+	Runner    RunnerConfig      `yaml:"runner" json:"runner"`
+	Execution ExecutionConfig   `yaml:"execution" json:"execution"`
+	Artifacts ArtifactsConfig   `yaml:"artifacts" json:"artifacts"`
+	Agents    map[string]string `yaml:"agents" json:"agents"`
+	Commands  map[string]string `yaml:"commands" json:"commands"`
+	Git       GitConfig         `yaml:"git" json:"git"`
 }
 
 type RunnerConfig struct {
@@ -27,38 +33,43 @@ type RunnerConfig struct {
 	ReasoningEffort string `yaml:"reasoning_effort,omitempty" json:"reasoning_effort,omitempty"`
 }
 
-type Phase struct {
-	Name    string `yaml:"name" json:"name"`
-	Agent   string `yaml:"agent" json:"agent"`
-	Sandbox string `yaml:"sandbox" json:"sandbox"`
-	Command string `yaml:"command,omitempty" json:"command,omitempty"`
-	Skip    bool   `yaml:"skip,omitempty" json:"skip,omitempty"`
+type ExecutionConfig struct {
+	Concurrency        int    `yaml:"concurrency" json:"concurrency"`
+	WorktreeRoot       string `yaml:"worktree_root" json:"worktree_root"`
+	ClaimLease         string `yaml:"claim_lease" json:"claim_lease"`
+	HeartbeatInterval  string `yaml:"heartbeat_interval" json:"heartbeat_interval"`
+	GateRepairAttempts int    `yaml:"gate_repair_attempts" json:"gate_repair_attempts"`
 }
 
-func Path(root string) string {
-	return filepath.Join(root, DirName, ConfigFile)
+type ArtifactsConfig struct {
+	Directory string `yaml:"directory" json:"directory"`
 }
+
+type GitConfig struct {
+	Remote string `yaml:"remote" json:"remote"`
+	PRMode string `yaml:"pr_mode" json:"pr_mode"`
+}
+
+func Path(root string) string { return filepath.Join(root, DirName, ConfigFile) }
 
 func Default(commands map[string]string) Config {
-	phase := func(name, sandbox string) Phase {
-		return Phase{Name: name, Agent: filepath.ToSlash(filepath.Join(".agents", name+".md")), Sandbox: sandbox, Command: commands[name]}
-	}
-	commandPhase := func(name string) Phase {
-		configured := phase(name, "workspace-write")
-		configured.Skip = strings.TrimSpace(configured.Command) == ""
-		return configured
-	}
 	return Config{
-		Version: 1,
+		Version: Version,
 		Runner:  RunnerConfig{Command: "codex"},
-		Pipeline: []Phase{
-			phase("plan", "read-only"),
-			phase("code", "workspace-write"),
-			commandPhase("lint"),
-			commandPhase("build"),
-			commandPhase("validate"),
-			commandPhase("deploy"),
+		Execution: ExecutionConfig{
+			Concurrency: 3, WorktreeRoot: ".harness/worktrees", ClaimLease: "10m",
+			HeartbeatInterval: "1m", GateRepairAttempts: 2,
 		},
+		Artifacts: ArtifactsConfig{Directory: "docs/epics"},
+		Agents: map[string]string{
+			"plan": ".agents/plan.md", "code": ".agents/code.md", "conflict": ".agents/conflict.md",
+			"lint": ".agents/lint.md", "build": ".agents/build.md", "validate": ".agents/validate.md", "pr": ".agents/pr.md",
+		},
+		Commands: map[string]string{
+			"lint": strings.TrimSpace(commands["lint"]), "build": strings.TrimSpace(commands["build"]),
+			"validate": strings.TrimSpace(commands["validate"]),
+		},
+		Git: GitConfig{Remote: "origin", PRMode: "draft"},
 	}
 }
 
@@ -66,7 +77,7 @@ func Load(root string) (Config, error) {
 	data, err := os.ReadFile(Path(root))
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return Config{}, fmt.Errorf("harness is not initialized; run `harness init`")
+			return Config{}, fmt.Errorf("harness is not set up; install the Codex plugin and ask it to set up this repository")
 		}
 		return Config{}, fmt.Errorf("read harness config: %w", err)
 	}
@@ -74,53 +85,107 @@ func Load(root string) (Config, error) {
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return Config{}, fmt.Errorf("parse harness config: %w", err)
 	}
+	if cfg.Version == 1 {
+		return Config{}, fmt.Errorf("harness config version 1 is unsupported; rerun the plugin setup interview to migrate to version 2")
+	}
 	if err := cfg.Validate(); err != nil {
 		return Config{}, err
 	}
 	return cfg, nil
 }
 
-func Save(root string, cfg Config) error {
+func Encode(cfg Config) ([]byte, error) {
 	if err := cfg.Validate(); err != nil {
-		return err
+		return nil, err
 	}
-	data, err := yaml.Marshal(cfg)
+	body, err := yaml.Marshal(cfg)
 	if err != nil {
-		return fmt.Errorf("encode harness config: %w", err)
+		return nil, fmt.Errorf("encode harness config: %w", err)
+	}
+	return body, nil
+}
+
+func Save(root string, cfg Config) error {
+	body, err := Encode(cfg)
+	if err != nil {
+		return err
 	}
 	if err := os.MkdirAll(filepath.Join(root, DirName), 0o755); err != nil {
-		return err
+		return fmt.Errorf("create harness directory: %w", err)
 	}
-	if err := os.WriteFile(Path(root), data, 0o644); err != nil {
+	if err := os.WriteFile(Path(root), body, 0o644); err != nil {
 		return fmt.Errorf("write harness config: %w", err)
 	}
 	return nil
 }
 
 func (c Config) Validate() error {
-	if c.Version != 1 {
+	if c.Version != Version {
 		return fmt.Errorf("unsupported harness config version %d", c.Version)
 	}
 	if strings.TrimSpace(c.Runner.Command) == "" {
 		return fmt.Errorf("runner.command is required")
 	}
-	if len(c.Pipeline) == 0 {
-		return fmt.Errorf("pipeline must contain at least one phase")
+	if c.Execution.Concurrency < 1 {
+		return fmt.Errorf("execution.concurrency must be positive")
 	}
-	seen := map[string]bool{}
-	for _, phase := range c.Pipeline {
-		if strings.TrimSpace(phase.Name) == "" || strings.TrimSpace(phase.Agent) == "" {
-			return fmt.Errorf("every pipeline phase requires name and agent")
+	if c.Execution.GateRepairAttempts < 0 {
+		return fmt.Errorf("execution.gate_repair_attempts must not be negative")
+	}
+	for name, value := range map[string]string{"worktree_root": c.Execution.WorktreeRoot, "artifacts.directory": c.Artifacts.Directory} {
+		if err := validateRelativePath(name, value); err != nil {
+			return err
 		}
-		if seen[phase.Name] {
-			return fmt.Errorf("duplicate pipeline phase %q", phase.Name)
+	}
+	for name, value := range c.Agents {
+		if err := validateRelativePath("agents."+name, value); err != nil {
+			return err
 		}
-		seen[phase.Name] = true
-		switch phase.Sandbox {
-		case "read-only", "workspace-write", "danger-full-access":
-		default:
-			return fmt.Errorf("phase %q has invalid sandbox %q", phase.Name, phase.Sandbox)
+	}
+	for _, required := range []string{"plan", "code", "conflict", "lint", "build", "validate", "pr"} {
+		if strings.TrimSpace(c.Agents[required]) == "" {
+			return fmt.Errorf("agents.%s is required", required)
 		}
+	}
+	if strings.TrimSpace(c.Git.Remote) == "" {
+		return fmt.Errorf("git.remote is required")
+	}
+	if c.Git.PRMode != "draft" {
+		return fmt.Errorf("git.pr_mode must be draft")
+	}
+	if _, err := c.ClaimLeaseDuration(); err != nil {
+		return err
+	}
+	if _, err := c.HeartbeatDuration(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c Config) ClaimLeaseDuration() (time.Duration, error) {
+	return parsePositiveDuration("execution.claim_lease", c.Execution.ClaimLease)
+}
+
+func (c Config) HeartbeatDuration() (time.Duration, error) {
+	return parsePositiveDuration("execution.heartbeat_interval", c.Execution.HeartbeatInterval)
+}
+
+func parsePositiveDuration(name, value string) (time.Duration, error) {
+	d, err := time.ParseDuration(value)
+	if err != nil || d <= 0 {
+		return 0, fmt.Errorf("%s must be a positive duration", name)
+	}
+	return d, nil
+}
+
+func validateRelativePath(name, value string) error {
+	value = strings.TrimSpace(value)
+	if value == "" || filepath.IsAbs(value) {
+		return fmt.Errorf("%s must be a non-empty repository-relative path", name)
+	}
+	clean := filepath.Clean(value)
+	if clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
+		return fmt.Errorf("%s escapes the repository", name)
 	}
 	return nil
 }

@@ -1,312 +1,124 @@
-# Harness
+# Vessica Harness
 
 [![CI](https://github.com/vessica-labs/harness/actions/workflows/ci.yml/badge.svg)](https://github.com/vessica-labs/harness/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Go](https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go)](go.mod)
 
-A small, legible engineering harness for coding agents.
-
-Vessica Harness turns the engineering contract already present in a repository into an editable,
-local pipeline:
+Vessica Harness is a plugin-first, local engineering orchestrator for Codex:
 
 ```text
-plan -> code -> lint -> build -> validate -> deploy (optional)
+Install Codex plugin
+  -> interviewed repository setup
+  -> create epic
+  -> plan PRD + ADR + Validation Plan + ticket waves
+  -> explicit coding approval
+  -> parallel isolated ticket workers
+  -> lint -> build -> validate
+  -> draft GitHub PR
 ```
 
-The Go CLI is the engine. It detects the repository, installs visible agent definitions under
-`.agents/`, invokes the local Codex CLI for each phase, and persists plain-file evidence under
-`.harness/runs/`. Codex and Claude Code plugins are intentionally thin wrappers around the same
-CLI and knowledge base.
+Codex owns the conversation. The Go CLI owns validation, SQLite state, worktrees, concurrency, commands, Git integration, and recovery. All write work after setup happens outside the user's worktree.
 
-## Why this harness
+## Install the Codex plugin
 
-Most agent harnesses become difficult to teach because the important behavior is spread across
-prompts, orchestration code, remote state, and product-specific infrastructure. This repository
-uses four simple boundaries:
+In Codex, open `/plugins`, find **Vessica Harness** in the public plugin directory, and install it. Then open the repository you want to use and ask:
 
-1. **The CLI owns execution.** Agent plugins call `harness`; they do not duplicate pipeline logic.
-2. **The repository owns policy.** Teams can read and edit `.agents/*.md` and
-   `.harness/config.yaml`.
-3. **Commands remain deterministic.** Lint, build, validation, and deployment commands are
-   explicit in configuration and handed to a dedicated agent phase.
-4. **Evidence is local and inspectable.** Every phase has a status, final response, and log.
+> Set up Harness in this repository.
 
-That makes the project suitable for large-scale training: participants can see every important
-moving part, change one layer at a time, and inspect the consequence.
+The plugin includes pinned shell and PowerShell `ensure-harness` bootstraps. They download the matching CLI release for macOS, Linux, or Windows and verify the published SHA-256 checksum, so users do not need Go or a preinstalled `harness` executable.
 
-## Prerequisites
-
-- Go 1.25 or newer
-- [Codex CLI](https://learn.chatgpt.com/docs/codex-cli), installed and authenticated
-- Git, recommended for reviewing changes
-- Claude Code, only if you want the Claude Code plugin wrapper
-
-Verify the local tools:
+For development, add this repository as a Git marketplace and install from it:
 
 ```sh
-go version
-codex --version
-claude --version # optional
+codex plugin marketplace add https://github.com/vessica-labs/harness.git
+codex plugin add vessica-harness@vessica-harness-dev
 ```
 
-## Install
+The distributable plugin source is under `internal/plugin/assets/vessica-harness/`.
 
-Install the latest source version:
+## Interviewed setup
 
-```sh
-go install github.com/vessica-labs/harness/cmd/harness@latest
-harness version
-```
+The plugin inspects the current folder, describes detected technology and existing engineering guidance, then asks only about gaps and preferences. In an empty folder it asks for intended languages, frameworks, package management, architecture, commands, conventions, security, and deployment; `TBD` is valid.
 
-Or build this checkout:
-
-```sh
-git clone https://github.com/vessica-labs/harness.git
-cd harness
-make install
-```
-
-`make install` writes the binary to `$(go env GOPATH)/bin`. Make sure that directory is on
-`PATH`.
-
-## Quick start
-
-Run these commands from the repository you want to use for training or engineering work.
-
-### 1. Preview setup
-
-```sh
-cd /path/to/your/repository
-harness init --dry-run
-```
-
-The preview lists the files it would create and the files it will preserve.
-
-### 2. Initialize the repository
-
-```sh
-harness init
-```
-
-Setup detects Go, Rust, Python, and Node.js manifests and creates:
+It previews a complete restricted diff before writing. After approval it generates or merges:
 
 ```text
-.agents/
-  plan.md
-  code.md
-  lint.md
-  build.md
-  validate.md
-  deploy.md
-  harness-upgrade.md
-.harness/
-  config.yaml
+AGENTS.md                 ARCHITECTURE.md
+DESIGN.md                 TESTING.md
+SECURITY.md               DEPLOYMENT.md
+.harness/config.yaml      .harness/.gitignore
+.agents/*.md
 ```
 
-Existing `.agents` files and an existing config are preserved. This is important: the installed
-copies are repository-owned teaching and policy artifacts, not generated files that silently
-change underneath the team.
+The applied setup becomes one scoped commit containing only approved paths. Existing decisions are preserved in the merged specification, and unrelated dirty or staged work is not included. If Git is absent, initialization is offered explicitly. Epic execution requires at least one commit and a configured branch upstream.
 
-### 3. Inspect the repository contract
+The CLI mirror is `harness setup`; plugin automation uses:
 
 ```sh
-harness inspect
+harness setup context --json
+harness setup apply --spec-file setup.json --dry-run --json
+harness setup apply --spec-file setup.json --yes --json
 ```
 
-Inspection is deterministic and read-only. It reports:
+## Create and plan an epic
 
-- detected stacks and manifests;
-- suggested lint, build, validation, and local deployment commands;
-- the presence and basic completeness of `AGENTS.md`, `ARCHITECTURE.md`, `DESIGN.md`,
-  `TESTING.md`, and `DEPLOYMENT.md`;
-- missing harness configuration or agent definitions.
-
-Use `--json` when an agent or script is consuming the result.
-
-### 4. Improve engineering guidance
-
-Preview the Codex request first:
+Ask the plugin to start an epic and describe the functionality. It calls the typed CLI:
 
 ```sh
-harness upgrade --dry-run
+harness epic create --spec-file epic.json --yes --idempotency-key <key> --json
+harness run start <epic-id> --through plan --detach --yes --json
 ```
 
-Then allow Codex to inspect the real repository and improve the five root engineering documents:
+One planning call produces final PRD, ADR, Validation Plan, and ticket contracts. The CLI validates complexity (`xs`, `s`, `m`, `l`, `xl`), ticket caps, dependencies, cycles, path ownership, and split quality, then computes topological waves. Artifacts are committed under `docs/epics/<epic-id>/` in the run's integration worktree. Planning stops at `awaiting_coding`; the plugin links all four artifacts and asks before coding.
+
+Planning feedback can replace the graph only before any ticket is claimed:
 
 ```sh
-harness upgrade --yes
-git diff -- AGENTS.md ARCHITECTURE.md DESIGN.md TESTING.md DEPLOYMENT.md
+harness run replan <run-id> --feedback-file feedback.md --yes --json
 ```
 
-The upgrade agent may edit only those documents. It is instructed to preserve useful human
-decisions, document the code that actually exists, and avoid invented commands or deployment
-targets.
+## Approve and monitor coding
 
-### 5. Preview and run the pipeline
+After explicit approval, the plugin runs:
 
 ```sh
-harness run --dry-run "Add request validation to the API"
-harness run "Add request validation to the API"
+harness run continue <run-id> --detach --yes --json
+harness run watch <run-id> --after-seq 0 --timeout 30s --jsonl
 ```
 
-For a longer brief:
+Each wave runs up to three ready tickets in parallel by default. Every coder gets a separate branch and worktree, follows red-green-refactor TDD, stays within owned paths, runs focused checks, creates a local scoped commit, leaves a clean worktree, and never pushes. The engine integrates ticket commits in stable key order and invokes the conflict agent only for unresolved files.
+
+After all tickets, the engine runs exact lint, build, and validation commands. A failure may receive two scoped committed repair attempts; the full command is rerun each time and its exit status is authoritative. Only after every gate passes does the engine push the integration branch and create a draft PR with `gh`.
+
+The plugin reconnects monitoring with the greatest event sequence and reports ticket, wave, phase, failure, and one-minute heartbeat milestones in Codex.
+
+## Status and recovery
 
 ```sh
-harness run --file goal.md
+harness epic list --json
+harness epic view <epic-id> --json
+harness run list --json
+harness run status <run-id> --json
+harness run artifacts <run-id> --json
+harness run resume <run-id> --from <phase> --detach --yes --json
+harness run cleanup <run-id> --yes --json
 ```
 
-To run only a portion of the pipeline:
+SQLite at `.harness/state.db` is authoritative for lifecycle state. Ordered events are mirrored to ignored `.harness/runs/<run-id>/events.jsonl`; agent outputs and logs are stored beside them. Tracked Markdown remains authoritative artifact content. Integration worktrees and branches are retained for review or recovery until explicit cleanup.
 
-```sh
-harness run --from lint --through validate "Verify and repair the current change"
-```
+## Configuration and agent policy
 
-The pipeline stops on the first failed phase. The local deployment phase is present but skipped
-until the repository owner configures it explicitly.
+`.harness/config.yaml` version 2 has fixed lifecycle semantics and configures the Codex runner, concurrency and leases, worktree root, tracked artifact directory, agent paths, exact gates, and GitHub draft-PR behavior. Version 1 is intentionally rejected and must be migrated through setup.
 
-### 6. Inspect run evidence
+Every `.agents/*.md` definition contains a mission, ordered work method, boundaries, and exact JSON output schema. Teams own these checked-in files. The planning, coder, conflict, lint, build, validation, and PR roles are explicit; deployment is not a lifecycle phase.
 
-```sh
-harness run list
-harness run status <run-id>
-```
-
-Each run is stored at `.harness/runs/<run-id>/`:
-
-```text
-run.json        # authoritative run and phase status
-plan.md         # final planning response
-plan.log        # complete Codex CLI output for the phase
-code.md
-code.log
-...
-```
-
-The default `.gitignore` excludes run evidence because logs may contain repository details. Copy
-or commit selected evidence only when that matches your team's policy.
-
-## Configure the pipeline
-
-`.harness/config.yaml` is deliberately small:
-
-```yaml
-version: 1
-runner:
-  command: codex
-  # model: optional-model-name
-  # reasoning_effort: high
-pipeline:
-  - name: plan
-    agent: .agents/plan.md
-    sandbox: read-only
-  - name: code
-    agent: .agents/code.md
-    sandbox: workspace-write
-  - name: lint
-    agent: .agents/lint.md
-    sandbox: workspace-write
-    command: go vet ./...
-  - name: build
-    agent: .agents/build.md
-    sandbox: workspace-write
-    command: go build ./...
-  - name: validate
-    agent: .agents/validate.md
-    sandbox: workspace-write
-    command: go test ./...
-  - name: deploy
-    agent: .agents/deploy.md
-    sandbox: workspace-write
-    command: make deploy-local
-    skip: true
-```
-
-Every phase starts a separate non-interactive Codex invocation. Plan is read-only. The code agent
-receives the plan. Lint, build, and validation agents receive the exact configured command and can
-make bounded repairs; the Go engine reruns the command and owns its terminal result. The deploy
-agent performs a preflight, then the engine executes the deployment command exactly once.
-
-## Edit the agents
-
-The Markdown files under `.agents/` are the most important training surface. Change them to teach
-participants how agent instructions alter outcomes:
-
-- tighten path ownership in `code.md`;
-- add architecture constraints in `lint.md`;
-- require a specific browser or integration check in `validate.md`;
-- encode local preconditions and target checks in `deploy.md`.
-
-Ordinary `harness init` preserves these edits. `harness init --force-agents` intentionally
-replaces them with the canonical versions shipped by the installed CLI, so use it only when you
-want that reset.
-
-## Codex plugin
-
-Prepare the bundled Codex plugin and personal marketplace entry:
-
-```sh
-harness plugin install codex
-```
-
-The command prints the activation command:
-
-```sh
-codex plugin add vessica-harness@personal
-```
-
-The plugin contributes the `engineering-harness` skill. It teaches Codex the preview and
-confirmation boundaries, JSON commands, run evidence model, and common troubleshooting paths.
-The official Codex non-interactive and plugin interfaces are documented in
-[OpenAI's Codex documentation](https://learn.chatgpt.com/docs/noninteractive) and
-[plugin documentation](https://learn.chatgpt.com/docs/plugins).
-
-## Claude Code plugin
-
-Prepare a self-contained local Claude marketplace:
-
-```sh
-harness plugin install claude
-```
-
-Run the exact activation command printed by the CLI. It has this shape:
-
-```sh
-claude plugin marketplace add "$HOME/.vessica-harness/claude-marketplace" --scope user
-claude plugin install vessica-harness@vessica-harness --scope user
-```
-
-Claude receives the same `engineering-harness` skill and knowledge base as Codex. Claude drives
-the Go CLI; the pipeline itself still uses the Codex CLI as its local execution runner.
-
-## Safety model
-
-- Read-only inspection needs no confirmation.
-- Setup and documentation upgrades support preview-first workflows.
-- `harness upgrade` requires `--yes` because it can edit repository documentation.
-- A real pipeline can edit code and run configured commands. Preview it and review the config.
-- Plan runs with Codex's read-only sandbox; mutating phases use workspace-write.
-- No phase receives a hidden deploy target. Deploy is skipped until explicitly configured.
-- The engine does not commit, push, merge, create cloud resources, or manage credentials.
-
-See [SECURITY.md](SECURITY.md) for reporting and the detailed trust boundary.
-
-## Develop and verify
+## Development
 
 ```sh
 make verify
 ```
 
-The verification gate formats and checks Go sources, runs unit and race tests, builds the CLI,
-validates both plugin manifests and the shared skill, and performs a CLI smoke test.
-
-Project documentation:
-
-- [ARCHITECTURE.md](ARCHITECTURE.md) — package boundaries and execution flow
-- [DESIGN.md](DESIGN.md) — product principles and key decisions
-- [TESTING.md](TESTING.md) — local and CI verification
-- [DEPLOYMENT.md](DEPLOYMENT.md) — release and local deployment boundaries
-- [CONTRIBUTING.md](CONTRIBUTING.md) — contribution workflow
+Automated tests use fake runners and temporary executables. They never invoke the real Codex service, push a real branch, or create a real PR. See [ARCHITECTURE.md](ARCHITECTURE.md), [DESIGN.md](DESIGN.md), [TESTING.md](TESTING.md), [SECURITY.md](SECURITY.md), and [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
