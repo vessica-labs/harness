@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vessica-labs/vessica-harness/internal/config"
+	"github.com/vessica-labs/harness/internal/config"
 )
 
 func TestSetupCreatesConfigAndPreservesEditedAgent(t *testing.T) {

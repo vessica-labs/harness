@@ -38,8 +38,8 @@ def main() -> None:
     claude = load_manifest(PLUGIN / ".claude-plugin" / "plugin.json")
     if codex.get("skills") != "./skills/":
         fail("Codex manifest must expose ./skills/")
-    if codex.get("license") != "Apache-2.0" or claude.get("license") != "Apache-2.0":
-        fail("both manifests must declare Apache-2.0")
+    if codex.get("license") != "MIT" or claude.get("license") != "MIT":
+        fail("both manifests must declare MIT")
 
     skill = PLUGIN / "skills" / "engineering-harness" / "SKILL.md"
     body = skill.read_text()

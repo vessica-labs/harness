@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vessica-labs/vessica-harness/internal/config"
-	"github.com/vessica-labs/vessica-harness/internal/inspect"
+	"github.com/vessica-labs/harness/internal/config"
+	"github.com/vessica-labs/harness/internal/inspect"
 )
 
 type SetupResult struct {

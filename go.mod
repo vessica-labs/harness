@@ -1,4 +1,4 @@
-module github.com/vessica-labs/vessica-harness
+module github.com/vessica-labs/harness
 
 go 1.25.0
 

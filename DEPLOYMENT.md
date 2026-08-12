@@ -8,7 +8,7 @@ Vessica Harness is distributed as a Go module and release binary. A release shou
 2. update the version and changelog;
 3. tag an immutable semantic version;
 4. build `harness` for supported operating systems and architectures with
-   `-ldflags "-X github.com/vessica-labs/vessica-harness/internal/version.Version=<version>"`;
+   `-ldflags "-X github.com/vessica-labs/harness/internal/version.Version=<version>"`;
 5. publish checksums and source provenance;
 6. smoke-test `harness version`, `harness init`, and plugin rendering from the artifact.
 

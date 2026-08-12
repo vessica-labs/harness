@@ -8,7 +8,7 @@ users should run the latest tagged `0.x` version.
 ## Report a vulnerability
 
 Do not open a public issue for a suspected vulnerability. Use GitHub's private security advisory
-flow for `vessica-labs/vessica-harness` and include reproduction steps, affected versions, impact,
+flow for `vessica-labs/harness` and include reproduction steps, affected versions, impact,
 and any suggested mitigation.
 
 ## Trust model

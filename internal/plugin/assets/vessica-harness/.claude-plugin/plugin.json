@@ -5,8 +5,8 @@
   "author": {
     "name": "Vessica Labs"
   },
-  "homepage": "https://github.com/vessica-labs/vessica-harness",
-  "repository": "https://github.com/vessica-labs/vessica-harness",
-  "license": "Apache-2.0",
+  "homepage": "https://github.com/vessica-labs/harness",
+  "repository": "https://github.com/vessica-labs/harness",
+  "license": "MIT",
   "keywords": ["engineering", "harness", "agents", "claude-code"]
 }

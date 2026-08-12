@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vessica-labs/vessica-harness/internal/inspect"
-	"github.com/vessica-labs/vessica-harness/internal/runner"
+	"github.com/vessica-labs/harness/internal/inspect"
+	"github.com/vessica-labs/harness/internal/runner"
 )
 
 type UpgradeResult struct {

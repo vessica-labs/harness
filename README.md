@@ -1,7 +1,7 @@
 # Harness
 
-[![CI](https://github.com/vessica-labs/vessica-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/vessica-labs/vessica-harness/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/vessica-labs/harness/actions/workflows/ci.yml/badge.svg)](https://github.com/vessica-labs/harness/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go)](go.mod)
 
 A small, legible engineering harness for coding agents.
@@ -54,14 +54,14 @@ claude --version # optional
 Install the latest source version:
 
 ```sh
-go install github.com/vessica-labs/vessica-harness/cmd/harness@latest
+go install github.com/vessica-labs/harness/cmd/harness@latest
 harness version
 ```
 
 Or build this checkout:
 
 ```sh
-git clone https://github.com/vessica-labs/vessica-harness.git
+git clone https://github.com/vessica-labs/harness.git
 cd vessica-harness
 make install
 ```
@@ -309,4 +309,4 @@ Project documentation:
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+MIT License. See [LICENSE](LICENSE).

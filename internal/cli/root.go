@@ -9,13 +9,13 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vessica-labs/vessica-harness/internal/config"
-	"github.com/vessica-labs/vessica-harness/internal/harness"
-	"github.com/vessica-labs/vessica-harness/internal/inspect"
-	"github.com/vessica-labs/vessica-harness/internal/pipeline"
-	"github.com/vessica-labs/vessica-harness/internal/plugin"
-	"github.com/vessica-labs/vessica-harness/internal/runner"
-	"github.com/vessica-labs/vessica-harness/internal/version"
+	"github.com/vessica-labs/harness/internal/config"
+	"github.com/vessica-labs/harness/internal/harness"
+	"github.com/vessica-labs/harness/internal/inspect"
+	"github.com/vessica-labs/harness/internal/pipeline"
+	"github.com/vessica-labs/harness/internal/plugin"
+	"github.com/vessica-labs/harness/internal/runner"
+	"github.com/vessica-labs/harness/internal/version"
 )
 
 type app struct {

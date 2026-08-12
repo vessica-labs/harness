@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vessica-labs/vessica-harness/internal/config"
-	"github.com/vessica-labs/vessica-harness/internal/runner"
+	"github.com/vessica-labs/harness/internal/config"
+	"github.com/vessica-labs/harness/internal/runner"
 )
 
 type Options struct {

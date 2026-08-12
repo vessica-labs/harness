@@ -13,7 +13,7 @@ ticket systems, databases, and remote harness packs are out of scope.
 ## Development workflow
 
 ```sh
-git clone https://github.com/vessica-labs/vessica-harness.git
+git clone https://github.com/vessica-labs/harness.git
 cd vessica-harness
 go mod download
 make verify
@@ -30,4 +30,4 @@ not call paid model services or write real user plugin state.
 
 Describe the problem, the design choice, user-visible behavior, and verification evidence. Keep
 unrelated refactors separate. By contributing, you agree that your contribution is licensed under
-Apache-2.0.
+the MIT License.

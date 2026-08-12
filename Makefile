@@ -1,5 +1,5 @@
 VERSION ?= 0.1.0
-LDFLAGS := -X github.com/vessica-labs/vessica-harness/internal/version.Version=$(VERSION)
+LDFLAGS := -X github.com/vessica-labs/harness/internal/version.Version=$(VERSION)
 
 .PHONY: build install fmt-check test test-race vet plugin-check smoke verify ci clean
 

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/vessica-labs/vessica-harness/internal/cli"
+	"github.com/vessica-labs/harness/internal/cli"
 )
 
 func main() {
