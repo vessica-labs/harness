@@ -43,3 +43,36 @@ func TestSetupCreatesConfigAndPreservesEditedAgent(t *testing.T) {
 		t.Fatalf("preserved=%v", result.Preserved)
 	}
 }
+
+func TestCanonicalAgentsDefineMethodBoundariesAndOutputContract(t *testing.T) {
+	agents := map[string]string{
+		"plan":            "## Repository evidence",
+		"code":            "## TDD evidence",
+		"lint":            "# Lint report",
+		"build":           "# Build report",
+		"validate":        "## Acceptance criteria",
+		"deploy":          "DEPLOY_READY: yes|no",
+		"harness-upgrade": "## Decisions preserved",
+	}
+	for name, roleSpecificOutput := range agents {
+		t.Run(name, func(t *testing.T) {
+			body, err := CanonicalAgent(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			definition := string(body)
+			for _, required := range []string{
+				"## Mission",
+				"## Work method",
+				"## Boundaries",
+				"## Output format",
+				"Return exactly these Markdown sections",
+				roleSpecificOutput,
+			} {
+				if !strings.Contains(definition, required) {
+					t.Errorf("canonical %s agent is missing %q", name, required)
+				}
+			}
+		})
+	}
+}
