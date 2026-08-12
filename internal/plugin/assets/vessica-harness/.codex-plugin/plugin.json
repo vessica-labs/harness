@@ -1,0 +1,27 @@
+{
+  "name": "vessica-harness",
+  "version": "0.1.0",
+  "description": "Operate the Vessica Harness Go CLI from Codex.",
+  "author": {
+    "name": "Vessica Labs",
+    "url": "https://github.com/vessica-labs"
+  },
+  "homepage": "https://github.com/vessica-labs/vessica-harness",
+  "repository": "https://github.com/vessica-labs/vessica-harness",
+  "license": "Apache-2.0",
+  "keywords": ["engineering", "harness", "agents", "codex"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Vessica Harness",
+    "shortDescription": "Run a legible local engineering pipeline.",
+    "longDescription": "Inspect, initialize, upgrade, and run the editable Vessica engineering harness through its local Go CLI.",
+    "developerName": "Vessica Labs",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write"],
+    "defaultPrompt": [
+      "Inspect this repository's engineering harness.",
+      "Help me initialize the harness safely.",
+      "Run this change through the harness pipeline."
+    ]
+  }
+}

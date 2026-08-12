@@ -1,0 +1,5 @@
+/harness
+/dist/
+/.harness/runs/
+*.log
+.DS_Store

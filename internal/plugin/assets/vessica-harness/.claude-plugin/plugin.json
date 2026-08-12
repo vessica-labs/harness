@@ -1,0 +1,12 @@
+{
+  "name": "vessica-harness",
+  "version": "0.1.0",
+  "description": "Operate the Vessica Harness Go CLI from Claude Code.",
+  "author": {
+    "name": "Vessica Labs"
+  },
+  "homepage": "https://github.com/vessica-labs/vessica-harness",
+  "repository": "https://github.com/vessica-labs/vessica-harness",
+  "license": "Apache-2.0",
+  "keywords": ["engineering", "harness", "agents", "claude-code"]
+}

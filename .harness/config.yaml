@@ -1,0 +1,26 @@
+version: 1
+runner:
+    command: codex
+pipeline:
+    - name: plan
+      agent: .agents/plan.md
+      sandbox: read-only
+    - name: code
+      agent: .agents/code.md
+      sandbox: workspace-write
+    - name: lint
+      agent: .agents/lint.md
+      sandbox: workspace-write
+      command: go vet ./...
+    - name: build
+      agent: .agents/build.md
+      sandbox: workspace-write
+      command: go build ./...
+    - name: validate
+      agent: .agents/validate.md
+      sandbox: workspace-write
+      command: go test ./...
+    - name: deploy
+      agent: .agents/deploy.md
+      sandbox: workspace-write
+      skip: true

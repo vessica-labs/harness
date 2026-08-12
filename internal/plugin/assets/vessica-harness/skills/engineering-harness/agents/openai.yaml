@@ -1,0 +1,4 @@
+interface:
+  display_name: "Engineering Harness"
+  short_description: "Operate the local engineering harness"
+  default_prompt: "Use $engineering-harness to inspect this repository and run the appropriate harness workflow."
