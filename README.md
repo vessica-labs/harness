@@ -1,4 +1,4 @@
-# Vessica Harness
+# Harness
 
 [![CI](https://github.com/vessica-labs/vessica-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/vessica-labs/vessica-harness/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -17,11 +17,6 @@ The Go CLI is the engine. It detects the repository, installs visible agent defi
 `.agents/`, invokes the local Codex CLI for each phase, and persists plain-file evidence under
 `.harness/runs/`. Codex and Claude Code plugins are intentionally thin wrappers around the same
 CLI and knowledge base.
-
-This project extracts the local, inspectable parts of the approach developed in
-[`vessica-cli`](https://github.com/vessica-labs/vessica-cli). It deliberately leaves out the
-hosted control plane, Railway deployment, remote harness packs, ticketing, databases, and hidden
-agent definitions.
 
 ## Why this harness
 
@@ -230,9 +225,6 @@ Every phase starts a separate non-interactive Codex invocation. Plan is read-onl
 receives the plan. Lint, build, and validation agents receive the exact configured command and can
 make bounded repairs; the Go engine reruns the command and owns its terminal result. The deploy
 agent performs a preflight, then the engine executes the deployment command exactly once.
-
-To enable deployment, use a repository-owned **local** command, review its target, and set
-`skip: false`. There is no Railway or implicit cloud deployment path.
 
 ## Edit the agents
 
