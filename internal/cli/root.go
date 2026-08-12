@@ -261,7 +261,8 @@ func newPluginCommand(a *app) *cobra.Command {
 
 func newVersionCommand(a *app) *cobra.Command {
 	return &cobra.Command{Use: "version", Short: "Print the CLI version", RunE: func(cmd *cobra.Command, args []string) error {
-		return a.print(map[string]string{"version": version.Version, "product": "vessica-harness"}, func() { fmt.Fprintln(a.out, version.Version) })
+		current := version.Current()
+		return a.print(map[string]string{"version": current, "product": "vessica-harness"}, func() { fmt.Fprintln(a.out, current) })
 	}}
 }
 

@@ -62,7 +62,7 @@ Or build this checkout:
 
 ```sh
 git clone https://github.com/vessica-labs/harness.git
-cd vessica-harness
+cd harness
 make install
 ```
 
