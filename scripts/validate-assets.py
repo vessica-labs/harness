@@ -61,10 +61,13 @@ def main() -> None:
         fail("pinned Windows ensure-harness bootstrap is missing")
     if f'$HarnessVersion = "{codex["version"].split("+")[0]}"' not in powershell_bootstrap.read_text():
         fail("Windows bootstrap version must match the Codex plugin version")
-    marketplace = json.loads((ROOT / ".codex-plugin" / "marketplace.json").read_text())
+    marketplace = json.loads((ROOT / ".agents" / "plugins" / "marketplace.json").read_text())
     entries = [entry for entry in marketplace.get("plugins", []) if entry.get("name") == "vessica-harness"]
     if len(entries) != 1:
         fail("development marketplace must contain exactly one vessica-harness entry")
+    makefile = (ROOT / "Makefile").read_text()
+    if "install-plugin-dev:" not in makefile or "HARNESS_DEV_INSTALL_ROOT" not in makefile:
+        fail("development plugin install target is missing")
     print("plugin manifests and shared skill are valid")
 
 

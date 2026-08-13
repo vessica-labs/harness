@@ -26,14 +26,15 @@ In Codex, open `/plugins`, find **Vessica Harness** in the public plugin directo
 
 The plugin includes pinned shell and PowerShell `ensure-harness` bootstraps. They download the matching CLI release for macOS, Linux, or Windows and verify the published SHA-256 checksum, so users do not need Go or a preinstalled `harness` executable.
 
-For development, add this repository as a Git marketplace and install from it:
+For development from a source checkout, build the matching managed CLI and install the local plugin together:
 
 ```sh
-codex plugin marketplace add https://github.com/vessica-labs/harness.git
-codex plugin add vessica-harness@vessica-harness-dev
+git clone https://github.com/vessica-labs/harness.git
+cd harness
+make install-plugin-dev
 ```
 
-The distributable plugin source is under `internal/plugin/assets/vessica-harness/`.
+This avoids depending on an unpublished development release. It installs the CLI under the same versioned managed path used by the production checksum bootstrap, registers the repository marketplace, cache-busts the plugin, and installs it in Codex. The distributable plugin source is under `internal/plugin/assets/vessica-harness/`.
 
 ## Interviewed setup
 

@@ -10,6 +10,8 @@ There is no hosted control plane, Railway integration, remote database, remote t
 
 The supported user path starts in Codex: open `/plugins`, find **Vessica Harness**, and install it. For development, install from the repository's Git marketplace instructions. Users do not need Go or a preinstalled Harness CLI: the plugin's pinned shell or PowerShell `ensure-harness` script downloads the matching release archive and verifies its published SHA-256 checksum.
 
+A development marketplace may point at source whose matching release is not published yet. In that case, `make install-plugin-dev` is the authoritative opt-in fallback: it builds the checkout with the configured version, installs it into the same managed path used by `ensure-harness`, cache-busts the manifest, registers the local marketplace if necessary, and reinstalls the plugin. The production bootstrap still fails closed rather than trusting an arbitrary binary on `PATH`.
+
 Codex and `gh` must be installed and authenticated before coding. Epic creation also requires a Git repository with at least one commit and a current branch configured with an upstream on the configured GitHub remote.
 
 ## Setup contract

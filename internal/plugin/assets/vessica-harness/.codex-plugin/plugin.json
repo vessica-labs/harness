@@ -1,6 +1,6 @@
 {
   "name": "vessica-harness",
-  "version": "0.2.0",
+  "version": "0.2.0+codex.20260813003159",
   "description": "Set up and run isolated engineering epics from Codex.",
   "author": {
     "name": "Vessica Labs",
@@ -9,7 +9,12 @@
   "homepage": "https://github.com/vessica-labs/harness",
   "repository": "https://github.com/vessica-labs/harness",
   "license": "MIT",
-  "keywords": ["engineering", "harness", "agents", "codex"],
+  "keywords": [
+    "engineering",
+    "harness",
+    "agents",
+    "codex"
+  ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Vessica Harness",
@@ -17,7 +22,10 @@
     "longDescription": "Interview a repository, create durable engineering guidance, plan epics, approve parallel ticket waves, monitor gates, and prepare draft pull requests through a local evidence-first CLI.",
     "developerName": "Vessica Labs",
     "category": "Developer Tools",
-    "capabilities": ["Read", "Write"],
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
     "defaultPrompt": [
       "Set up Harness in this repository.",
       "Start an epic for this functionality.",

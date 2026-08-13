@@ -9,6 +9,8 @@ Read `references/knowledge-base.md` before setup, configuration, lifecycle, reco
 
 Resolve this skill directory and run `scripts/ensure-harness` on macOS/Linux or `scripts/ensure-harness.ps1` with PowerShell on Windows before the first CLI call. Use the executable path it prints for every subsequent command. The bootstrap is pinned to this plugin version and verifies the release checksum.
 
+For the `vessica-harness-dev` marketplace, the source checkout must first run `make install-plugin-dev`. That target builds the matching development CLI into the bootstrap's managed version path, refreshes the plugin cachebuster, and reinstalls the plugin. If a development bootstrap reports that the pinned release is unavailable, locate the explicit source checkout, ask before building it, run that target after approval, and rerun the bootstrap. Never silently fall back to an unrelated `harness` found on `PATH`.
+
 ## Repository setup
 
 1. Run `harness setup context --json` in the current folder.
