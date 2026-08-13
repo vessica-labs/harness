@@ -584,6 +584,7 @@ func detachWorker(root, runID, from string) error {
 	cmd := exec.Command(executable, "--root", root, "worker", runID, "--from", from)
 	cmd.Dir, cmd.Stdout, cmd.Stderr = root, logFile, logFile
 	cmd.Stdin = nil
+	detachProcess(cmd)
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start detached worker: %w", err)
 	}

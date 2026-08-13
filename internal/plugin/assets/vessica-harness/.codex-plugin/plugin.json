@@ -1,6 +1,6 @@
 {
   "name": "vessica-harness",
-  "version": "0.2.0+codex.20260813003159",
+  "version": "0.2.0+codex.20260813055415",
   "description": "Set up and run isolated engineering epics from Codex.",
   "author": {
     "name": "Vessica Labs",
